@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>시대인재</title>
+    <style>
+        /* --- 기본 및 레이아웃 --- */
+        :root { --scroll-padding: 24px; }
+        html { scroll-padding-top: var(--scroll-padding); }
+        body {
+            margin: 0;
+            padding: 24px 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background-color: #f0f2f5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .container {
+            width: 1200px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 24px 32px;
+            box-sizing: border-box;
+        }
+
+        /* --- 헤더 --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .logo { font-size: 24px; font-weight: bold; }
+        .auth-buttons button {
+            background-color: #ffffff; color: #333; border: 1px solid #dcdcdc;
+            padding: 9px 20px; border-radius: 6px; cursor: pointer;
+            font-size: 14px; font-weight: 500; margin-left: 8px; transition: background-color 0.2s;
+        }
+        .auth-buttons button:hover { background-color: #f8f8f8; }
+        .auth-buttons button.primary { background-color: #333; color: white; border: none; }
+        
+        /* --- 검색창 --- */
+        .search-container { text-align: center; margin-bottom: 24px; }
+        .search-bar {
+            width: 480px; padding: 12px 20px 12px 45px; border: 1px solid #e0e0e0;
+            border-radius: 22px; font-size: 15px;
+            background: #f8f9fa url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%23999" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>') no-repeat 16px center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-bar:focus { outline: none; border-color: #aaa; box-shadow: 0 0 0 3px rgba(150, 150, 150, 0.1); }
+        .search-bar::placeholder { color: #aaa; }
+
+        /* --- 메인 뷰 (로그아웃) --- */
+        #logged-in-view { display: none; }
+        .main-view-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+        .left-column, .right-column { display: flex; flex-direction: column; gap: 24px; }
+        
+        /* --- 공통 위젯 스타일 --- */
+        .widget { background-color: #fff; border: 1px solid #f0f0f0; border-radius: 12px; padding: 24px; }
+        .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .widget-header h3 { margin: 0; font-size: 19px; font-weight: 600; }
+        .widget-header .more-btn { color: #888; font-size: 14px; cursor: pointer; font-weight: 500; }
+        
+        .custom-section-title {
+            font-size: 19px;
+            font-weight: 600;
+            margin: 0 0 16px 0;
+            padding: 0;
+        }
+
+        .child-info-locked {
+            padding: 24px; cursor: pointer; position: relative; overflow: hidden;
+            border: 1px solid #f0f0f0; border-radius: 12px; min-height: 150px;
+        }
+        .child-info-locked .preview-content {
+            filter: blur(5px); user-select: none; transform: scale(0.95);
+            transform-origin: top left; opacity: 0.8;
+        }
+        .child-info-locked .lock-overlay {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 50px; color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(1px); z-index: 2;
+        }
+        
+        /* [수정] 자물쇠 화면 아래 안내 멘트 */
+        .lock-screen-note {
+            text-align: center;
+            font-size: 14px;
+            color: #888;
+            margin-top: 12px;
+        }
+
+        .calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .calendar td {
+            border: 1px solid #f5f5f5; vertical-align: top; padding: 6px; height: 75px; font-size: 13px;
+        }
+        /* [수정] 캘린더 요일 헤더 높이 1/2로 축소 */
+        .calendar th {
+            text-align: center; font-weight: 500;
+            padding: 2px 0; /* 기존 4px -> 2px */
+            border: none;
+            background-color: #333; color: white;
+        }
+        .calendar th:first-child { border-radius: 8px 0 0 0; }
+        .calendar th:last-child { border-radius: 0 8px 0 0; }
+        .calendar td .day { font-weight: 600; margin-bottom: 4px; color: #333; }
+        .calendar .sat .day { color: #0066cc; }
+        .calendar .sun .day { color: #d93025; }
+        .event { font-size: 11px; padding: 4px 5px; border-radius: 4px; margin-top: 3px; display: block; line-height: 1.3; }
+        .event-red { background-color: #feefee; color: #c82c1f; font-weight: 500; }
+        .event-blue { background-color: #e8f0fe; color: #174ea6; font-weight: 500; }
+        .event-green { background-color: #e6f4ea; color: #188038; font-weight: 500; }
+        .event-pink { background-color: #fce8f3; color: #b62375; font-weight: 600; }
+        .event-purple { background-color: #f3e8fd; color: #601e82; font-weight: 500; }
+
+        .notices-main .notice-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; font-size: 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer;
+        }
+        .notices-main .notice-item:last-child { border-bottom: none; }
+        .notices-main .notice-item:hover .title { color: #000; }
+        .notices-main .title { color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .notices-main .author { color: #888; font-size: 14px; padding-left: 20px; }
+
+        .columns-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .column-card {
+            text-align: center; cursor: pointer; background-color: #f8f9fa;
+            border-radius: 12px; padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .column-card:hover { transform: translateY(-4px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); }
+        .column-card .image-wrapper {
+            width: 100%; height: 160px; border-radius: 8px; margin-bottom: 12px;
+            background-size: cover; background-position: center;
+        }
+        .column-card .title { font-size: 15px; font-weight: 600; line-height: 1.4; margin-bottom: 4px; }
+        .column-card .author { font-size: 13px; color: #777; }
+
+        .help-container { display: flex; flex-direction: column; gap: 8px; }
+        .help-card {
+            display: flex; align-items: center; gap: 16px; cursor: pointer;
+            padding: 12px; border-radius: 8px; transition: background-color 0.2s;
+        }
+        .help-card:hover { background-color: #f8f9fa; }
+        .help-card img { width: 50px; height: 50px; flex-shrink: 0; }
+        .help-card .text h4 { margin: 0 0 4px 0; font-size: 16px; font-weight: 600; }
+        .help-card .text p { margin: 0; font-size: 13px; color: #666; line-height: 1.45; }
+        
+        /* --- 로그인 뷰 --- */
+        #logged-in-view header { padding: 12px 20px; background-color: #1c1c1e; border-radius: 10px; }
+        #logged-in-view .logo { color: white; }
+        #logged-in-view .auth-buttons button.primary { background-color: #555; }
+        .logged-in-grid {
+             display: grid;
+             grid-template-columns: 40fr 60fr;
+             background-color: #f8f9fa; padding: 24px; border-radius: 10px;
+             align-items: stretch;
+             gap: 24px;
+        }
+        .logged-in-grid .left-column {
+            height: 100%; display: flex; flex-direction: column;
+            gap: 24px;
+        }
+        .logged-in-grid .right-column { display: flex; flex-direction: column; gap: 24px; }
+        
+        /* --- 내 아이 정보 --- */
+        .user-id {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 12px;
+        }
+        .user-id .icon {
+            width: 70px; height: 70px;
+            color: #333;
+            flex-shrink: 0;
+        }
+        .user-id .info { display: flex; flex-direction: column; }
+        .user-id .info p { font-size: 19px; color: #555; margin:0; }
+        
+        .dday-progress-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .dday-title {
+            font-size: 26px;
+            font-weight: 600;
+            margin: 0;
+            flex-shrink: 0;
+        }
+        .progress-container {
+            position: relative;
+            padding-top: 0;
+            flex-grow: 1;
+        }
+        .progress-bar-bg { background-color: #e9ecef; border-radius: 8px; height: 10px; }
+        .progress-bar-fill {
+            background-color: #333;
+            width: 85%; height: 100%;
+            border-radius: 8px; position: relative;
+        }
+        .progress-indicator {
+            position: absolute; top: 18px; left: 85%;
+            transform: translateX(-50%); font-size: 20px;
+        }
+        .progress-end {
+            position: absolute; top: 18px; right: 0;
+            transform: translateX(50%); font-size: 20px;
+        }
+
+        /* --- 월간 시대인재 캐러셀 --- */
+        .monthly-sdij-widget {
+            padding: 24px; background-color: #fff;
+            border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            flex-grow: 1; display: flex; flex-direction: column;
+            border: 1px solid #f0f0f0;
+        }
+        .monthly-title { font-weight: 600; font-size: 19px; margin-bottom: 20px; }
+        .monthly-carousel-viewport {
+            flex-grow: 1; position: relative;
+            display: flex; align-items: center;
+            overflow: hidden;
+        }
+        .monthly-carousel-container {
+            display: flex;
+            align-items: center;
+            position: absolute;
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .monthly-carousel-card {
+            flex: 0 0 182px;
+            margin: 0 12px; 
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.5s ease;
+            transform: scale(0.85);
+            opacity: 0.5;
+        }
+        .monthly-carousel-card.active {
+            transform: scale(1);
+            opacity: 1;
+        }
+        .monthly-carousel-card .image-content {
+            width: 182px;
+            height: 280px;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            padding: 12px;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+        .monthly-carousel-card .card-text-overlay {
+            color: white; font-size: 15px; font-weight: bold;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+        .monthly-carousel-nav {
+            position: absolute; width: calc(100% - 40px);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex; justify-content: space-between;
+            z-index: 5; pointer-events: none;
+        }
+        .monthly-carousel-nav button {
+            pointer-events: all;
+            background-color: rgba(255,255,255,0.8); border: 1px solid #ddd; border-radius: 50%;
+            width: 36px; height: 36px; font-size: 20px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(2px);
+        }
+
+        .timetable table {
+            width: 100%; border-collapse: collapse; text-align: center;
+            table-layout: fixed;
+        }
+        .timetable th, .timetable td {
+            border: 1px solid #e9ecef; padding: 12px 4px;
+            font-size: 13px;
+            word-break: keep-all;
+        }
+        .timetable th { background-color: #f1f3f5; font-weight: 500; }
+        
+        /* --- 오늘의 급식 메뉴 --- */
+        .meal-container { display: flex; flex-direction: column; gap: 16px; }
+        .meal-item { display: flex; gap: 16px; align-items: stretch; }
+        .meal-item img {
+            width: 168px;
+            border-radius: 12px; object-fit: cover;
+            flex-shrink: 0;
+        }
+        .meal-box {
+            flex: 1;
+            max-width: 33.33%;
+            background-color: #f8f9fa; 
+            padding: 10px 14px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .meal-box h4 { margin: 0 0 6px 0; font-weight: 600; font-size: 14px; }
+        .meal-box ul {
+            list-style: none;
+            padding: 0;
+            margin: 0; color: #333;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* --- 오늘의 선택 --- */
+        #today-choice-widget .choice-subtitle {
+            font-size: 14px; color: #555;
+            line-height: 1.6; margin-bottom: 20px;
+        }
+        .choice-view { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .choice-btn {
+            width: 100%; padding: 16px; font-size: 16px; font-weight: 600;
+            border: 1px solid #e0e0e0; border-radius: 8px;
+            background-color: #f8f9fa; cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .choice-btn:hover { background-color: #f1f3f5; border-color: #ccc; }
+        .vs-divider { font-size: 14px; font-weight: bold; color: #888; }
+        
+        .result-view { display: none; }
+        .result-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; margin-bottom: 10px;
+            border-radius: 8px; background-color: #f1f3f5;
+            position: relative; overflow: hidden;
+        }
+        .result-bar.my-choice { border: 2px solid #333; padding: 10px; }
+        .result-fill {
+            position: absolute; top: 0; left: 0; height: 100%;
+            background-color: #e0e0e0; z-index: 1;
+        }
+        .result-text, .result-percent {
+            position: relative; z-index: 2; font-weight: 500;
+        }
+        .result-percent { font-weight: 600; }
+        .column-link-btn {
+            width: 100%; padding: 14px; margin-top: 20px;
+            background-color: #333; color: white; border: none;
+            border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 500;
+        }
+        
+        .scroll-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .scroll-reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+        .modal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background-color: #fff; padding: 32px; width: 90%; max-width: 520px;
+            border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.2); position: relative;
+            animation: modal-appear 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        @keyframes modal-appear { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        .close-btn {
+            color: #999; position: absolute; top: 12px; right: 20px;
+            font-size: 32px; font-weight: bold; cursor: pointer; transition: color 0.2s;
+        }
+        .close-btn:hover { color: #333; }
+        #login-modal .modal-content h2 { text-align: center; margin: 0 0 24px 0; font-weight: 600; }
+        #login-modal input { width: 100%; padding: 14px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px;}
+        #login-modal button { width: 100%; padding: 14px; background-color: #2c2c2c; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: 500;}
+        #login-error { color: #d93025; text-align: center; margin-top: 12px; display: none; font-size: 14px; }
+        
+        .content-modal-header { display: flex; align-items: flex-start; gap: 20px; }
+        #content-modal-img { width: 100px; height: 100px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+        .text-content { display: flex; flex-direction: column;}
+        #content-modal-title { font-size: 21px; font-weight: 600; margin: 0 0 12px 0; }
+        #content-modal-body { font-size: 15px; line-height: 1.7; color: #444; }
+        
+        /* [수정] 칼럼 읽으러 가기 버튼 */
+        .read-column-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 24px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            display: none; /* 기본적으로 숨김 */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="logged-out-view">
+        <div class="container">
+            <header>
+                <div class="logo"><img src="sdij_logo_2.png" alt="시대인재 로고" style="height: 24px; vertical-align: middle;"></div>
+                <div class="auth-buttons">
+                    <button class="primary" id="login-btn-main">Login</button>
+                    <button>회원가입</button>
+                </div>
+            </header>
+            <div class="search-container">
+                <input type="text" id="search-input-main" class="search-bar" placeholder="궁금하신 키워드를 입력해주세요 (ex.표준점수, 한세T 등)">
+            </div>
+            <div class="main-view-layout">
+                <div class="left-column">
+                    <h3 class="custom-section-title">부엉이 관찰 일지</h3>
+                    <div class="widget child-info-locked scroll-reveal" id="child-info-trigger" style="margin-top: -24px;">
+                        <div class="lock-overlay">🔒</div>
+                        <div class="preview-content">
+                            <h3 style="font-size: 18px; text-align: center; padding: 50px 0; color: #333;">개인정보 (자물쇠)</h3>
+                        </div>
+                    </div>
+                    <!-- [수정] 자물쇠 화면 아래 안내 멘트 추가 -->
+                    <p class="lock-screen-note">시대인재N 재원생 학부모만 이용 가능한 서비스입니다</p>
+                    <div class="widget calendar scroll-reveal" style="margin-top: -12px;"> <!-- 간격 조정을 위해 스타일 추가 -->
+                        <div class="widget-header"><h3>9월 캘린더</h3></div>
+                        <table>
+                            <thead><tr><th>일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th></tr></thead>
+                            <tbody>
+                                <tr><td></td><td><div class="day">1</div></td><td><div class="day">2</div></td><td><div class="day">3</div></td><td><div class="day">4</div><div class="event event-red">9월 모의고사</div></td><td><div class="day">5</div></td><td class="sat"><div class="day">6</div></td></tr>
+                                <tr><td class="sun"><div class="day">7</div></td><td><div class="day">8</div><div class="event event-blue">월간 시대인재 8월호 업로드</div></td><td><div class="day">9</div><div class="event event-purple">수시 원서 접수</div></td><td><div class="day">10</div><div class="event event-purple">수시 원서 접수</div></td><td><div class="day">11</div><div class="event event-purple">수시 원서 접수</div></td><td><div class="day">12</div><div class="event event-purple">수시 원서 접수</div></td><td class="sat"><div class="day">13</div><div class="event event-purple">수시 원서 접수</div></td></tr>
+                                <tr><td class="sun"><div class="day">14</div></td><td><div class="day">15</div></td><td><div class="day">16</div></td><td><div class="day">17</div></td><td><div class="day">18</div></td><td><div class="day">19</div></td><td class="sat"><div class="day">20</div><div class="event event-pink">10주 Final 1회</div></td></tr>
+                                <tr><td class="sun"><div class="day">21</div></td><td><div class="day">22</div></td><td><div class="day">23</div><div class="event event-green">특식 Day</div></td><td><div class="day">24</div></td><td><div class="day">25</div></td><td><div class="day">26</div></td><td class="sat"><div class="day">27</div><div class="event event-pink">10주 Final 2회</div></td></tr>
+                                <tr><td class="sun"><div class="day">28</div></td><td><div class="day">29</div></td><td><div class="day">30</div></td><td></td><td></td><td></td><td></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="widget notices-main scroll-reveal"></div>
+                </div>
+                <div class="right-column">
+                    <div class="widget scroll-reveal">
+                        <div class="widget-header"><h3>강사 칼럼</h3><span class="more-btn" id="more-columns-btn">+더보기</span></div>
+                        <div class="columns-container">
+                            <!-- JS로 렌더링 됩니다 -->
+                        </div>
+                    </div>
+                    <div class="widget scroll-reveal">
+                        <div class="widget-header"><h3>입시가 어려우신가요?</h3></div>
+                        <div class="help-container">
+                           <div class="help-card content-popup" data-title="표준점수란 무엇일까?" data-img="./1.png" data-content="표준점수는 원점수만으로는 알 수 없는 과목별 난이도 차이를 보정하기 위한 점수입니다. 평균이 낮고 표준편차가 작은, 즉 어려운 시험일수록 같은 원점수라도 표준점수는 더 높게 나옵니다.">
+                               <img src="./1.png" alt="1"><div class="text"><h4>표준점수란 무엇일까?</h4><p>학생이 상대적으로 어느 위치에<br>있는지를 나타내는 점수예요.</p></div>
+                           </div>
+                           <div class="help-card content-popup" data-title="전형이 너무 많아 복잡해요" data-img="./2.png" data-content="수시, 정시, 학생부 교과, 학생부 종합, 논술 등 다양한 전형이 있습니다. 자신의 강점(내신, 모의고사, 비교과)을 분석하여 가장 유리한 전형 몇 가지에 집중하는 전략이 필요합니다.">
+                               <img src="./2.png" alt="2"><div class="text"><h4>전형이 너무 많아 복잡해요</h4><p>수시, 정시가 끝인줄 알았는데,<br>전형 내에서도 세부 전형이 너무 많아요.</p></div>
+                           </div>
+                           <div class="help-card content-popup" data-title="합격자 평균과 커트라인의 차이" data-img="./3.png" data-content="합격자 평균은 합격생 전체의 평균 점수이며, 컷라인(최종 등록자 70%컷 등)은 합격 가능한 마지노선 점수를 의미합니다. 지원 시에는 평균보다 컷라인을 더 중요한 지표로 삼아야 합니다.">
+                               <img src="./3.png" alt="3"><div class="text"><h4>합격자 평균과 커트라인의 차이</h4><p>합격 컷은 기준이 뭘까요, 전형이 더 중요해요</p></div>
+                           </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="logged-in-view">
+        <div class="container">
+            <header>
+                <!-- [수정] 시대인재 로고 크기 확대 -->
+                <div class="logo"><img src="sdij_logo.png" alt="시대인재 로고" style="height: 32px; vertical-align: middle;"></div>
+                <div class="auth-buttons"><button class="primary" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="logged-in-grid">
+                <div class="left-column">
+                    <div class="widget">
+                        <div class="widget-header"><h3>내 아이 정보</h3></div>
+                        <div class="user-id">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg>
+                            <div class="info">
+                                <p>김시대&nbsp;&nbsp;N관 3층 135번</p>
+                            </div>
+                        </div>
+                        <div class="dday-progress-wrapper">
+                            <h2 class="dday-title">D - 65</h2>
+                            <div class="progress-container">
+                                <div class="progress-bar-bg"><div class="progress-bar-fill"></div></div>
+                                <div class="progress-indicator">🦉</div>
+                                <div class="progress-end">🚩</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="monthly-sdij-widget">
+                        <h3 class="monthly-title">월간 시대인재</h3>
+                        <div class="monthly-carousel-viewport">
+                            <div class="monthly-carousel-container"></div>
+                            <div class="monthly-carousel-nav">
+                                <button id="monthlyPrevBtn">⟨</button>
+                                <button id="monthlyNextBtn">⟩</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="right-column">
+                    <div class="widget timetable">
+                        <div class="widget-header"><h3>시간표</h3></div>
+                        <table>
+                            <thead><tr><th>1교시</th><th>2교시</th><th>3교시</th><th>4교시</th><th>5교시</th><th>6교시</th></tr></thead>
+                            <tbody><tr><td>국어 서바이벌</td><td>수학 서바이벌</td><td></td><td>지구과학<br>(이신혁T)</td><td>생명과학<br>(변춘수T)</td><td></td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="widget">
+                        <div class="widget-header"><h3>오늘의 급식 메뉴</h3></div>
+                        <div class="meal-container">
+                            <div class="meal-item">
+                                <img src="lunch.png" alt="점심 급식">
+                                <div class="meal-box">
+                                    <h4>점심</h4>
+                                    <ul><li>흰밥쌀밥</li><li>재첩국</li><li>순두부찌개</li><li>콩나물무침</li><li>바나나</li></ul>
+                                </div>
+                            </div>
+                            <div class="meal-item">
+                                <img src="dinner.png" alt="저녁 급식">
+                                <div class="meal-box">
+                                    <h4>저녁</h4>
+                                    <ul><li>잡곡밥</li><li>삼계탕</li><li>열무김치</li><li>단호박찜</li><li>복숭아</li></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="widget" id="today-choice-widget">
+                        <div class="widget-header"><h3>오늘의 선택</h3></div>
+                        <p class="choice-subtitle">다른 학부모들은 어떻게 생각할까요?<br>입시를 앞둔 부모라면 누구나 한번쯤 고민했을 선택들. 여러분의 입장은 어디에 가까우신가요?</p>
+                        <div class="choice-view">
+                             <button class="choice-btn" data-choice="A">국어 1등급 수학 2등급</button>
+                             <div class="vs-divider">VS</div>
+                             <button class="choice-btn" data-choice="B">국어 2등급 수학 1등급</button>
+                        </div>
+                        <div class="result-view">
+                            <div id="result-bar-A" class="result-bar">
+                                <div class="result-fill"></div>
+                                <span class="result-text">국어 1등급 수학 2등급</span>
+                                <span class="result-percent"></span>
+                            </div>
+                            <div id="result-bar-B" class="result-bar">
+                                <div class="result-fill"></div>
+                                <span class="result-text">국어 2등급 수학 1등급</span>
+                                <span class="result-percent"></span>
+                            </div>
+                            <button class="column-link-btn">관련 칼럼 보러가기</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="login-modal" class="modal"><div class="modal-content"><span class="close-btn">&times;</span><h2>로그인</h2><input type="text" id="username" placeholder="아이디"><input type="password" id="password" placeholder="비밀번호"><button id="submit-login">로그인</button><p id="login-error">아이디 또는 비밀번호가 일치하지 않습니다.</p></div></div>
+    <div id="content-modal" class="modal"><div class="modal-content"><span class="close-btn">&times;</span><div class="content-modal-header"><img id="content-modal-img" src="" style="display:none;"><div class="text-content"><h2 id="content-modal-title"></h2><p id="content-modal-body"></p></div></div><button id="modal-read-column-btn" class="read-column-btn">칼럼 읽으러 가기</button></div></div>
+    <div id="column-list-modal" class="modal"><div class="modal-content"><span class="close-btn">&times;</span><h3>강사 칼럼 목록</h3><div class="columns-container" style="grid-template-columns: 1fr;"></div></div></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- 요소 선택 ---
+    const loggedOutView = document.getElementById('logged-out-view');
+    const loggedInView = document.getElementById('logged-in-view');
+    const loginBtnMain = document.getElementById('login-btn-main');
+    const logoutBtn = document.getElementById('logout-btn');
+    const childInfoTrigger = document.getElementById('child-info-trigger');
+    const searchInputs = document.querySelectorAll('.search-bar');
+    const moreColumnsBtn = document.getElementById('more-columns-btn');
+    
+    const loginModal = document.getElementById('login-modal');
+    const contentModal = document.getElementById('content-modal');
+    const columnListModal = document.getElementById('column-list-modal');
+    const modals = document.querySelectorAll('.modal');
+    
+    const submitLoginBtn = document.getElementById('submit-login');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const loginError = document.getElementById('login-error');
+    // [수정] 모달 내 버튼 선택
+    const modalReadColumnBtn = document.getElementById('modal-read-column-btn');
+
+    // --- 데이터 관리 ---
+    const noticesData = [
+        { title: "10월 추석 연휴 정상 수업 안내", author: "관리자", content: "10월 추석 연휴 기간에도 모든 수업은 정상적으로 진행됩니다. 학생들의 꾸준한 학습 리듬 유지를 위한 결정이오니, 착오 없으시길 바랍니다." },
+        { title: "9/12 02:00-08:00 서버 점검 안내", author: "관리자", content: "보다 안정적인 서비스 제공을 위해 9월 12일 새벽 2시부터 8시까지 서버 점검이 진행될 예정입니다. 해당 시간에는 웹사이트 및 앱 접속이 불가능하오니 양해 부탁드립니다." },
+        { title: "월간 시대인재 업로드 일정 안내", author: "관리자", content: "매월 진행되는 월간 시대인재 콘텐츠는 익월 첫째 주 월요일에 업로드됩니다. 학생들의 학습 계획에 참고하시기 바랍니다." }
+    ];
+
+    const columnData = [
+        { title: "결국 성적이 오르는<br>학생들의 특징", author: "최지욱T(수학)", img: "./score_owl.png", content: "성적이 오르는 학생들은 명확한 목표를 가지고 꾸준히 노력합니다. 메타인지를 활용하여 자신의 약점을 정확히 파악하고, 이를 보완하기 위한 구체적인 계획을 세워 실천하는 것이 중요합니다." },
+        { title: "지금 적당히<br>하고 있다면?", author: "정의순T(국어)", img: "./satisfying_owl.png", content: "현재 성적에 만족하고 있더라도, 수능이라는 큰 시험 앞에서는 자만심을 경계해야 합니다. 꾸준한 복습과 새로운 문제에 대한 도전으로 실전 감각을 유지하는 것이 마지막까지 웃는 비결입니다." },
+        { title: "평가원은 무엇을<br>묻고 있었을까?", author: "김지혁T(지구과학)", img: "./kice.png", content: "평가원 기출문제는 단순한 문제 풀이를 넘어 출제자의 의도를 파악하는 것이 핵심입니다. 각 문항이 어떤 개념을 어떤 방식으로 묻고 있는지 분석하고, 숨겨진 조건과 함정을 찾아내는 훈련을 통해 문제 해결 능력을 극대화할 수 있습니다." },
+        { title: "어느 과목을 잘해야<br>이 대학에 갈 수 있을까?", author: "입시전략연구소", img: "./subject.png", content: "대학마다, 학과마다 과목별 반영 비율과 가중치가 다릅니다. 국어/수학 중 특정 과목에 강점이 있다면, 해당 과목의 반영 비율이 높은 대학을 전략적으로 공략하는 것이 합격 가능성을 높이는 지름길입니다. 단순 총점보다 자신에게 유리한 조합을 찾는 것이 중요합니다." }
+    ];
+
+    // --- 렌더링 함수 ---
+    function renderNotices(container) {
+        if (!container) return;
+        container.innerHTML = '<div class="widget-header"><h3>공지사항</h3><span class="more-btn">+더보기</span></div>';
+        noticesData.forEach(notice => {
+            const item = document.createElement('div');
+            item.className = 'notice-item';
+            item.innerHTML = `<span class="title">${notice.title}</span><span class="author">${notice.author}</span>`;
+            item.addEventListener('click', () => showContentModal(item));
+            container.appendChild(item);
+        });
+    }
+
+    function renderColumns(container, data) {
+        container.innerHTML = '';
+        data.forEach(col => {
+            const card = document.createElement('div');
+            card.className = 'column-card content-popup'; // content-popup 클래스 추가
+            card.innerHTML = `
+                <div class="image-wrapper" style="background-image: url('${col.img}')"></div>
+                <p class="title">${col.title}</p>
+                <p class="author">${col.author}</p>
+            `;
+            card.dataset.title = col.title.replace(/<br>/g, ' ');
+            card.dataset.content = col.content;
+            card.dataset.img = col.img;
+            card.dataset.author = col.author; // 저자 데이터 추가
+
+            card.addEventListener('click', () => {
+                if(columnListModal.style.display === 'flex') {
+                    columnListModal.style.display = 'none';
+                }
+                showContentModal(card)
+            });
+            container.appendChild(card);
+        });
+    }
+
+    // --- 초기 렌더링 ---
+    document.querySelectorAll('.notices-main').forEach(container => renderNotices(container));
+    renderColumns(document.querySelector('#logged-out-view .columns-container'), columnData.slice(0, 2));
+
+    // --- 핵심 함수들 ---
+    const showLoginModal = () => { loginModal.style.display = 'flex'; usernameInput.focus(); };
+    const hideLoginModal = () => { loginModal.style.display = 'none'; loginError.style.display = 'none'; usernameInput.value=''; passwordInput.value=''; };
+
+    const handleLogin = () => {
+        if (usernameInput.value === 'test' && passwordInput.value === 'test') {
+            loggedOutView.style.display = 'none';
+            loggedInView.style.display = 'block';
+            hideLoginModal();
+            recalculateCardWidth();
+            updateMonthlyCarouselPosition(false);
+        } else {
+            loginError.style.display = 'block';
+        }
+    };
+    
+    const handleLogout = () => {
+        loggedInView.style.display = 'none';
+        loggedOutView.style.display = 'block';
+    };
+
+    // [수정] 모달 표시 함수 수정 (버튼 표시 여부 제어)
+    function showContentModal(el) {
+        document.getElementById('content-modal-title').textContent = el.dataset.title;
+        document.getElementById('content-modal-body').textContent = el.dataset.content;
+        const imgEl = document.getElementById('content-modal-img');
+        if (el.dataset.img && el.dataset.img !== './') {
+            imgEl.src = el.dataset.img;
+            imgEl.style.display = 'block';
+        } else {
+            imgEl.style.display = 'none';
+        }
+
+        // 칼럼일 경우에만 버튼 표시 (author 데이터가 있는 경우로 판단)
+        if (el.dataset.author) {
+            modalReadColumnBtn.style.display = 'block';
+        } else {
+            modalReadColumnBtn.style.display = 'none';
+        }
+
+        contentModal.style.display = 'flex';
+    };
+
+    // --- 이벤트 리스너 설정 ---
+    loginBtnMain.addEventListener('click', showLoginModal);
+    childInfoTrigger.addEventListener('click', showLoginModal);
+    logoutBtn.addEventListener('click', handleLogout);
+    
+    submitLoginBtn.addEventListener('click', handleLogin);
+    passwordInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleLogin(); });
+
+    searchInputs.forEach(input => {
+        input.addEventListener('keypress', e => {
+            if (e.key === 'Enter' && e.target.value.trim() !== '') {
+                if (e.target.value.trim() === '표준점수') {
+                    const el = document.querySelector('.help-card[data-title="표준점수란 무엇일까?"]');
+                    if (el) showContentModal(el);
+                } else {
+                    alert('검색 결과가 없습니다.');
+                }
+                e.target.value = '';
+            }
+        });
+    });
+
+    document.querySelectorAll('.content-popup').forEach(el => {
+        el.addEventListener('click', () => showContentModal(el));
+    });
+
+    modals.forEach(modal => {
+        const closeBtn = modal.querySelector('.close-btn');
+        if(closeBtn) {
+            closeBtn.addEventListener('click', () => modal.style.display = 'none');
+        }
+        modal.addEventListener('click', e => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+    });
+
+    // [수정] '더보기' 버튼 클릭 이벤트 (기존 코드 유지)
+    moreColumnsBtn.addEventListener('click', () => {
+        const modalColumnContainer = columnListModal.querySelector('.columns-container');
+        renderColumns(modalColumnContainer, columnData);
+        columnListModal.style.display = 'flex';
+    });
+    
+    // [수정] 칼럼 읽으러 가기 버튼 이벤트
+    modalReadColumnBtn.addEventListener('click', () => {
+        alert("칼럼 전체 페이지로 이동합니다.");
+    });
+    
+    // --- 월간 시대인재 캐러셀 로직 ---
+    const monthlyCardData = [
+        { month: 6, img: './owl_6.png' },
+        { month: 7, img: './owl_7.png' },
+        { month: 8, img: './owl_8.png' },
+        { month: 9, img: './owl_9.png' }
+    ];
+
+    const monthlyCarouselContainer = loggedInView.querySelector('.monthly-carousel-container');
+    const monthlyCarouselViewport = loggedInView.querySelector('.monthly-carousel-viewport');
+    const monthlyPrevBtn = document.getElementById('monthlyPrevBtn');
+    const monthlyNextBtn = document.getElementById('monthlyNextBtn');
+
+    let monthlyCurrentIndex = 1; 
+    let isMonthlyTransitioning = false;
+    let cardWidth = 0;
+    
+    function createMonthlyCard(data) {
+        const cardWrapper = (data.month === 9) ? document.createElement('a') : document.createElement('div');
+        cardWrapper.className = 'monthly-carousel-card';
+        
+        const imageContent = document.createElement('div');
+        imageContent.className = 'image-content';
+        imageContent.style.backgroundImage = `url('${data.img}')`;
+        imageContent.innerHTML = `<div class="card-text-overlay">월간 시대인재 ${data.month}월</div>`;
+        
+        cardWrapper.appendChild(imageContent);
+
+        if (data.month === 9) {
+            cardWrapper.href = "https://psw6716.github.io/finalreport/";
+            cardWrapper.target="_blank";        }
+        return cardWrapper;
+    }
+
+    function setupMonthlyCarousel() {
+        const originalCards = monthlyCardData.map(createMonthlyCard);
+        const cloneForStart = createMonthlyCard(monthlyCardData[monthlyCardData.length - 1]);
+        const cloneForEnd = createMonthlyCard(monthlyCardData[0]);
+
+        monthlyCarouselContainer.append(cloneForStart, ...originalCards, cloneForEnd);
+        
+        recalculateCardWidth();
+        updateMonthlyCarouselPosition(false);
+    }
+    
+    function recalculateCardWidth() {
+        if (monthlyCarouselContainer.children.length > 0) {
+            const cardElement = monthlyCarouselContainer.children[0];
+            const style = window.getComputedStyle(cardElement);
+            const margin = parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+            cardWidth = cardElement.offsetWidth + margin;
+        }
+    }
+
+    function updateMonthlyCarouselPosition(transition = true) {
+        const offset = -(monthlyCurrentIndex * cardWidth) + (monthlyCarouselViewport.offsetWidth / 2) - (cardWidth / 2);
+        
+        monthlyCarouselContainer.style.transition = transition ? 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)' : 'none';
+        monthlyCarouselContainer.style.transform = `translateX(${offset}px)`;
+        
+        const allCards = monthlyCarouselContainer.querySelectorAll('.monthly-carousel-card');
+        allCards.forEach((card, index) => {
+            card.classList.toggle('active', index === monthlyCurrentIndex);
+        });
+    }
+
+    function moveMonthlyCarousel(direction) {
+        if (isMonthlyTransitioning) return;
+        isMonthlyTransitioning = true;
+        
+        monthlyCurrentIndex += direction;
+        updateMonthlyCarouselPosition();
+    }
+
+    monthlyCarouselContainer.addEventListener('transitionend', () => {
+        const N = monthlyCardData.length;
+        if (monthlyCurrentIndex === 0) {
+            monthlyCurrentIndex = N;
+            updateMonthlyCarouselPosition(false);
+        } else if (monthlyCurrentIndex === N + 1) {
+            monthlyCurrentIndex = 1;
+            updateMonthlyCarouselPosition(false);
+        }
+        isMonthlyTransitioning = false;
+    });
+
+    monthlyPrevBtn.addEventListener('click', () => moveMonthlyCarousel(-1));
+    monthlyNextBtn.addEventListener('click', () => moveMonthlyCarousel(1));
+    window.addEventListener('resize', () => {
+        recalculateCardWidth();
+        updateMonthlyCarouselPosition(false);
+    });
+
+    setupMonthlyCarousel();
+
+    // --- 오늘의 선택 로직 ---
+    const choiceWidget = document.getElementById('today-choice-widget');
+    const choiceView = choiceWidget.querySelector('.choice-view');
+    const resultView = choiceWidget.querySelector('.result-view');
+    const choiceButtons = choiceWidget.querySelectorAll('.choice-btn');
+
+    choiceButtons.forEach(button => {
+        button.addEventListener('click', (e) => {
+            const userChoice = e.target.dataset.choice; 
+
+            const percentA = 72;
+            const percentB = 28;
+
+            const barA = document.getElementById('result-bar-A');
+            const barB = document.getElementById('result-bar-B');
+
+            barA.querySelector('.result-fill').style.width = percentA + '%';
+            barA.querySelector('.result-percent').textContent = percentA + '%';
+            
+            barB.querySelector('.result-fill').style.width = percentB + '%';
+            barB.querySelector('.result-percent').textContent = percentB + '%';
+
+            barA.classList.remove('my-choice');
+            barB.classList.remove('my-choice');
+            if (userChoice === 'A') {
+                barA.classList.add('my-choice');
+            } else {
+                barB.classList.add('my-choice');
+            }
+
+            choiceView.style.display = 'none';
+            resultView.style.display = 'block';
+        });
+    });
+    
+    resultView.querySelector('.column-link-btn').addEventListener('click', () => {
+        const targetColumnData = columnData[3];
+        showContentModal({ dataset: {
+            title: targetColumnData.title.replace(/<br>/g, ' '),
+            content: targetColumnData.content,
+            img: targetColumnData.img,
+            author: targetColumnData.author // author 데이터 추가
+        }});
+    });
+
+
+    // --- 스크롤 애니메이션 로직 ---
+    const scrollElements = document.querySelectorAll('.scroll-reveal');
+    const elementInView = (el) => el.getBoundingClientRect().top <= (window.innerHeight || document.documentElement.clientHeight) * 0.9;
+    
+    const handleScrollAnimation = () => {
+        scrollElements.forEach(el => {
+            if (elementInView(el)) { el.classList.add('is-visible'); }
+        });
+    }
+
+    window.addEventListener('scroll', handleScrollAnimation);
+    handleScrollAnimation();
+});
+</script>
+
+</body>
+</html>
